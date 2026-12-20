@@ -1,0 +1,333 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  EMPLOYEE
+  CUSTOMER
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  RESERVED
+  RENTED
+  MAINTENANCE
+  UNAVAILABLE
+}
+
+enum VehicleCategory {
+  ECONOMY
+  COMPACT
+  SEDAN
+  SUV
+  LUXURY
+  SPORTS
+  VAN
+  ELECTRIC
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  HYBRID
+  ELECTRIC
+}
+
+enum Transmission {
+  MANUAL
+  AUTOMATIC
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED
+}
+
+enum TransactionType {
+  PAYMENT
+  REFUND
+}
+
+enum PaymentMethod {
+  CARD
+  CASH
+  BANK_TRANSFER
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum MaintenanceStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         Role      @default(CUSTOMER)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  sessions     Session[]
+  customer     Customer?
+  activities   ActivityLog[]
+  reservations Reservation[] @relation("ReservationCreatedBy")
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  userAgent  String?
+  ipAddress  String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Location {
+  id        String   @id @default(cuid())
+  name      String
+  address   String
+  city      String
+  postcode  String?
+  latitude  Float
+  longitude Float
+  phone     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  vehicles           Vehicle[]
+  pickupReservations Reservation[] @relation("PickupLocation")
+  returnReservations Reservation[] @relation("ReturnLocation")
+}
+
+model Vehicle {
+  id                 String          @id @default(cuid())
+  slug               String          @unique
+  brand              String
+  model              String
+  year               Int
+  registrationNumber String          @unique
+  vin                String          @unique
+  category           VehicleCategory
+  fuelType           FuelType
+  transmission       Transmission
+  color              String
+  seats              Int             @default(5)
+  odometerKm         Int             @default(0)
+  dailyRate          Int
+  description        String          @default("")
+  imageUrl           String?
+  status             VehicleStatus   @default(AVAILABLE)
+  locationId         String?
+  latitude           Float?
+  longitude          Float?
+  positionUpdatedAt  DateTime?
+  nextServiceDue     DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  location     Location?           @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  reservations Reservation[]
+  maintenance  MaintenanceRecord[]
+
+  @@index([status])
+  @@index([brand])
+  @@index([category])
+}
+
+model MaintenanceRecord {
+  id          String            @id @default(cuid())
+  vehicleId   String
+  type        String
+  description String            @default("")
+  cost        Int               @default(0)
+  odometerKm  Int?
+  status      MaintenanceStatus @default(SCHEDULED)
+  serviceDate DateTime
+  createdAt   DateTime          @default(now())
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId])
+}
+
+model Customer {
+  id             String         @id @default(cuid())
+  userId         String?        @unique
+  firstName      String
+  lastName       String
+  email          String         @unique
+  phone          String
+  address        String         @default("")
+  city           String         @default("")
+  country        String         @default("Latvia")
+  dateOfBirth    DateTime?
+  licenseNumber  String
+  licenseExpiry  DateTime
+  licenseCountry String         @default("Latvia")
+  avatarUrl      String?
+  status         CustomerStatus @default(ACTIVE)
+  notes          String         @default("")
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  reservations Reservation[]
+  transactions Transaction[]
+
+  @@index([lastName])
+}
+
+model Deal {
+  id           String       @id @default(cuid())
+  name         String
+  code         String       @unique
+  description  String       @default("")
+  discountType DiscountType
+  value        Int
+  minDays      Int          @default(1)
+  startsAt     DateTime
+  endsAt       DateTime
+  usageLimit   Int?
+  usageCount   Int          @default(0)
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  reservations Reservation[]
+}
+
+model Reservation {
+  id               String            @id @default(cuid())
+  code             String            @unique
+  customerId       String
+  vehicleId        String
+  pickupLocationId String
+  returnLocationId String
+  pickupAt         DateTime
+  returnAt         DateTime
+  actualPickupAt   DateTime?
+  actualReturnAt   DateTime?
+  status           ReservationStatus @default(PENDING)
+  dailyRate        Int
+  days             Int
+  baseAmount       Int
+  extrasAmount     Int               @default(0)
+  discountAmount   Int               @default(0)
+  chargesAmount    Int               @default(0)
+  totalAmount      Int
+  extras           String            @default("[]")
+  dealId           String?
+  notes            String            @default("")
+  startOdometerKm  Int?
+  endOdometerKm    Int?
+  createdById      String?
+  cancelledAt      DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  customer       Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  vehicle        Vehicle             @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  pickupLocation Location            @relation("PickupLocation", fields: [pickupLocationId], references: [id], onDelete: Restrict)
+  returnLocation Location            @relation("ReturnLocation", fields: [returnLocationId], references: [id], onDelete: Restrict)
+  deal           Deal?               @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  createdBy      User?               @relation("ReservationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  charges        ReservationCharge[]
+  transactions   Transaction[]
+
+  @@index([vehicleId, pickupAt, returnAt])
+  @@index([customerId])
+  @@index([status])
+}
+
+model ReservationCharge {
+  id            String   @id @default(cuid())
+  reservationId String
+  description   String
+  amount        Int
+  createdAt     DateTime @default(now())
+
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+}
+
+model Transaction {
+  id            String            @id @default(cuid())
+  reference     String            @unique
+  reservationId String
+  customerId    String
+  type          TransactionType   @default(PAYMENT)
+  method        PaymentMethod
+  amount        Int
+  status        TransactionStatus @default(PENDING)
+  isSimulated   Boolean           @default(true)
+  cardLast4     String?
+  note          String            @default("")
+  createdAt     DateTime          @default(now())
+  processedAt   DateTime?
+
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  customer    Customer    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@index([reservationId])
+  @@index([customerId])
+  @@index([createdAt])
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  message    String
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

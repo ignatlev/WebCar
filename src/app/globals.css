@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --wc-bg: #f5f5f7;
+  --wc-card: #ffffff;
+  --wc-card-muted: #f7f7fa;
+  --wc-ink: #16162a;
+  --wc-muted: #6b6b80;
+  --wc-line: #ebebf0;
+  --wc-primary: #4935c8;
+  --wc-primary-hover: #3d2bb0;
+  --wc-primary-soft: #eeebfb;
+  --wc-avail: #ecfdf5;
+  --wc-partial: #fde68a;
+  --wc-shadow: 0 1px 2px rgb(22 22 42 / 0.04), 0 4px 16px rgb(22 22 42 / 0.04);
+  --chart-1: #4935c8;
+  --chart-2: #0284c7;
+  --chart-3: #d97706;
+  --chart-4: #059669;
+  color-scheme: light;
+}
+
+.dark {
+  --wc-bg: #0e0e16;
+  --wc-card: #171722;
+  --wc-card-muted: #1d1d2a;
+  --wc-ink: #ececf4;
+  --wc-muted: #9c9cb2;
+  --wc-line: #2a2a3a;
+  --wc-primary: #7b6af0;
+  --wc-primary-hover: #8f80f4;
+  --wc-primary-soft: #262046;
+  --wc-avail: rgb(16 185 129 / 0.12);
+  --wc-partial: rgb(245 158 11 / 0.35);
+  --wc-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  --chart-1: #7b6af0;
+  --chart-2: #0ea5e9;
+  --chart-3: #d97706;
+  --chart-4: #10b981;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-surface: var(--wc-bg);
+  --color-card: var(--wc-card);
+  --color-card-muted: var(--wc-card-muted);
+  --color-ink: var(--wc-ink);
+  --color-muted: var(--wc-muted);
+  --color-line: var(--wc-line);
+  --color-primary: var(--wc-primary);
+  --color-primary-hover: var(--wc-primary-hover);
+  --color-primary-soft: var(--wc-primary-soft);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: var(--wc-shadow);
+  --radius-card: 1.25rem;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--wc-bg);
+  color: var(--wc-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--wc-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  border-radius: 1rem;
+  z-index: 0;
+  font-family: inherit;
+}
+
+@keyframes wc-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-fade-in {
+  animation: wc-fade-in 0.18s ease-out;
+}
